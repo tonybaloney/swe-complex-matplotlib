@@ -176,6 +176,19 @@ def test_invalid_metadata():
         fig.savefig(io.BytesIO(), format='pdf', metadata={'Title': 1234})
 
 
+@pytest.mark.parametrize('use_color', [False, True])
+def test_scatter_off_canvas_omitted(use_color):
+    fig, ax = plt.subplots()
+    x = np.linspace(0, 1, 20000)
+    ax.scatter(x, x, c=x if use_color else None)
+    ax.set(xlim=(2, 3), ylim=(2, 3))
+
+    buf = io.BytesIO()
+    fig.savefig(buf, format='pdf')
+
+    assert len(buf.getvalue()) < 12000
+
+
 def test_multipage_metadata(monkeypatch):
     pikepdf = pytest.importorskip('pikepdf')
     monkeypatch.setenv('SOURCE_DATE_EPOCH', '0')

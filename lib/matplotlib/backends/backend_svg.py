@@ -1132,7 +1132,8 @@ class RendererSVG(RendererBase):
                 font_style['font-style'] = prop.get_style()
             if prop.get_variant() != 'normal':
                 font_style['font-variant'] = prop.get_variant()
-            weight = fm.weight_dict[prop.get_weight()]
+            w = prop.get_weight()
+            weight = w if isinstance(w, int) else fm.weight_dict[w]
             if weight != 400:
                 font_style['font-weight'] = f'{weight}'
 

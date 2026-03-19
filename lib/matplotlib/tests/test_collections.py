@@ -1538,3 +1538,31 @@ def test_third_party_backend_hatchcolors_arg_fallback(monkeypatch):
     ax.add_collection(coll)
 
     plt.draw()
+
+
+def test_collection_offscreen_offset_clipping():
+    """Off-axes scatter points with per-point colors should be culled."""
+    np.random.seed(42)
+    N = 5000
+    x = np.random.random(N)
+    y = np.random.random(N)
+    c = np.random.random(N)
+
+    fig, ax = plt.subplots()
+    ax.scatter(x, y, c=c)
+
+    # Save with all points visible.
+    buf_visible = io.BytesIO()
+    fig.savefig(buf_visible, format='pdf')
+    size_visible = buf_visible.tell()
+
+    # Move axes so all points are off-screen, then save again.
+    ax.set_xlim(2, 3)
+    buf_empty = io.BytesIO()
+    fig.savefig(buf_empty, format='pdf')
+    size_empty = buf_empty.tell()
+
+    plt.close()
+
+    # The empty file should be much smaller than the visible one.
+    assert size_empty < size_visible * 0.5

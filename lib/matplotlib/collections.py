@@ -404,6 +404,39 @@ class Collection(mcolorizer.ColorizingArtist):
                     and extents.height < self.get_figure(root=True).bbox.height):
                 do_single_path_optimization = True
 
+        if not do_single_path_optimization:
+            # Filter offsets outside the clip region to avoid emitting
+            # unnecessary data in vector backends (PDF, SVG, PS).
+            clip_rect = gc.get_clip_rectangle()
+            if clip_rect is not None and len(offsets) > 0:
+                # Compute maximum marker extent for the clipping margin.
+                max_extent = 0
+                for i, path in enumerate(paths):
+                    if len(trans):
+                        combined = (transforms.Affine2D(trans[i % len(trans)])
+                                    + transform)
+                    else:
+                        combined = transform
+                    ext = path.get_extents(combined)
+                    max_extent = max(max_extent, ext.width, ext.height)
+                margin = max_extent / 2 + np.max(self._linewidths) / 2 + 1
+
+                toffsets = offset_trf.transform(offsets)
+                visible = (
+                    (toffsets[:, 0] >= clip_rect.x0 - margin)
+                    & (toffsets[:, 0] <= clip_rect.x1 + margin)
+                    & (toffsets[:, 1] >= clip_rect.y0 - margin)
+                    & (toffsets[:, 1] <= clip_rect.y1 + margin)
+                )
+
+                if not np.all(visible):
+                    N_orig = len(offsets)
+                    offsets = offsets[visible]
+                    if len(facecolors) == N_orig:
+                        facecolors = facecolors[visible]
+                    if len(edgecolors) == N_orig:
+                        edgecolors = edgecolors[visible]
+
         if self._joinstyle:
             gc.set_joinstyle(self._joinstyle)
 
@@ -432,7 +465,7 @@ class Collection(mcolorizer.ColorizingArtist):
                 renderer.draw_path_collection(
                     gc, transform.frozen(), [],
                     self.get_transforms(), offsets, offset_trf,
-                    self.get_facecolor(), self.get_edgecolor(),
+                    facecolors, edgecolors,
                     self._linewidths, self._linestyles,
                     self._antialiaseds, self._urls,
                     "screen", hatchcolors=self.get_hatchcolor()
@@ -477,7 +510,7 @@ class Collection(mcolorizer.ColorizingArtist):
                                 transform.translate(xo, yo)
                             renderer.draw_path(gc0, path, transform, rgbFace)
 
-            args = [offsets, offset_trf, self.get_facecolor(), self.get_edgecolor(),
+            args = [offsets, offset_trf, facecolors, edgecolors,
                     self._linewidths, self._linestyles, self._antialiaseds, self._urls,
                     "screen"]
 

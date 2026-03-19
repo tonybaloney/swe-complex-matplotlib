@@ -130,6 +130,8 @@ class Tick(martist.Artist):
             f"grid.{major_minor}.color",
             "grid.color",
         )
+        if grid_alpha is None and mcolors._has_alpha_channel(grid_color):
+            grid_alpha = mcolors.to_rgba(grid_color)[3]
         grid_linestyle = mpl._val_or_rc(
             grid_linestyle,
             f"grid.{major_minor}.linestyle",

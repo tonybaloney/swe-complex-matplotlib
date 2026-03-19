@@ -7556,6 +7556,13 @@ def test_axes_tick_params_gridlines():
         assert axis.majorTicks[0].gridline.get_linestyle() == '-.'
 
 
+def test_grid_alpha_from_rgba_color():
+    ax = plt.subplot()
+    ax.grid(color=(0.8, 0.8, 0.8, 0))
+    for axis in ax.xaxis, ax.yaxis:
+        assert axis.majorTicks[0].gridline.get_alpha() == 0
+
+
 def test_axes_tick_params_ylabelside():
     # Tests fix for issue 10267
     ax = plt.subplot()

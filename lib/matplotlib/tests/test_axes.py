@@ -6146,6 +6146,29 @@ def test_reset_grid():
         assert ax.xaxis.majorTicks[0].gridline.get_visible()
 
 
+def test_grid_color_alpha():
+    """Alpha in RGBA color passed to grid() should be respected."""
+    fig, ax = plt.subplots()
+    ax.grid(color=(0.8, 0.8, 0.8, 0.5))
+    for tick in ax.xaxis.majorTicks + ax.yaxis.majorTicks:
+        # When color has alpha and no explicit alpha kwarg, the artist alpha
+        # should be None so that the color alpha is used at draw time.
+        assert tick.gridline.get_alpha() is None
+        assert tick.gridline.get_color() == (0.8, 0.8, 0.8, 0.5)
+
+    # Explicit alpha kwarg should override color alpha.
+    fig, ax = plt.subplots()
+    ax.grid(color=(0.8, 0.8, 0.8, 0.5), alpha=0.3)
+    for tick in ax.xaxis.majorTicks + ax.yaxis.majorTicks:
+        assert tick.gridline.get_alpha() == 0.3
+
+    # RGB color (no alpha channel) should not reset alpha.
+    fig, ax = plt.subplots()
+    ax.grid(color=(0.8, 0.8, 0.8))
+    for tick in ax.xaxis.majorTicks + ax.yaxis.majorTicks:
+        assert tick.gridline.get_alpha() is not None
+
+
 @check_figures_equal()
 def test_reset_ticks(fig_test, fig_ref):
     for fig in [fig_ref, fig_test]:

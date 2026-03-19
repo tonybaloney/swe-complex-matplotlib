@@ -164,9 +164,10 @@ class Tick(martist.Artist):
             color=color, linestyle="none", zorder=zorder, visible=tick2On,
             markeredgecolor=color, markersize=self._size, markeredgewidth=self._width,
         )
+        grid_kw = {**grid_kw, "alpha": grid_alpha}
         self.gridline = mlines.Line2D(
             [], [],
-            color=grid_color, alpha=grid_alpha, visible=gridOn,
+            color=grid_color, visible=gridOn,
             linestyle=grid_linestyle, linewidth=grid_linewidth, marker="",
             **grid_kw,
         )

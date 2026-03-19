@@ -111,3 +111,17 @@ def test_grid_rcparams():
     assert ax.xaxis.get_minor_ticks()[0].gridline.get_linestyle() == def_linestyle
     assert ax.xaxis.get_major_ticks()[0].gridline.get_alpha() == def_alpha
     assert ax.xaxis.get_minor_ticks()[0].gridline.get_alpha() == 0.6
+
+
+def test_grid_color_alpha():
+    """Test that grid(color=RGBA) respects the alpha in the color tuple."""
+    fig, ax = plt.subplots()
+    ax.plot([0, 1])
+    ax.grid(color=(0.8, 0.8, 0.8, 0.5))
+    gridline = ax.xaxis.get_major_ticks()[0].gridline
+    assert gridline.get_alpha() is None
+    assert tuple(gridline.get_color()) == (0.8, 0.8, 0.8, 0.5)
+
+    # Explicit alpha kwarg should still override the color's alpha.
+    ax.grid(color=(0.8, 0.8, 0.8, 0.5), alpha=0.3)
+    assert gridline.get_alpha() == 0.3

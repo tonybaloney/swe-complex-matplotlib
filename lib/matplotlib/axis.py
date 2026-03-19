@@ -348,6 +348,8 @@ class Tick(martist.Artist):
 
         grid_kw = {k[5:]: v for k, v in kwargs.items()
                    if k in _gridline_param_names}
+        if 'color' in grid_kw and mcolors._has_alpha_channel(grid_kw['color']):
+            grid_kw.setdefault('alpha', None)
         self.gridline.set(**grid_kw)
 
     def update_position(self, loc):

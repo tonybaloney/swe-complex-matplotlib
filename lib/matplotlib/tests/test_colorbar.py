@@ -1095,6 +1095,23 @@ def test_nonorm():
     cbar = fig.colorbar(mappable, cax=ax, orientation="horizontal")
 
 
+def test_nonorm_get_ticks():
+    # Test that get_ticks() returns only valid tick positions for NoNorm
+    # colorbars and that set_ticks(get_ticks()) is idempotent.
+    # See https://github.com/matplotlib/matplotlib/issues/31091
+    data = [1, 2, 3, 4, 5]
+    fig, ax = plt.subplots()
+    cbar = fig.colorbar(
+        cm.ScalarMappable(norm=NoNorm(),
+                          cmap=mpl.colormaps["viridis"].resampled(len(data))),
+        ax=ax)
+    ticks = cbar.get_ticks()
+    np.testing.assert_array_equal(ticks, [0, 1, 2, 3, 4])
+    # Verify set_ticks(get_ticks()) is idempotent.
+    cbar.set_ticks(cbar.get_ticks())
+    np.testing.assert_array_equal(cbar.get_ticks(), [0, 1, 2, 3, 4])
+
+
 @image_comparison(['test_boundaries.png'], remove_text=True,
                   style='mpl20')
 def test_boundaries():

@@ -88,10 +88,10 @@ The following environment variables can be used to customize the behavior:
     Matplotlib, as well as some caches to improve performance. If
     :envvar:`MPLCONFIGDIR` is not defined, :file:`{HOME}/.config/matplotlib`
     and :file:`{HOME}/.cache/matplotlib` are used on Linux, and
-    :file:`{HOME}/.matplotlib` on other platforms, if they are
-    writable. Otherwise, the Python standard library's `tempfile.gettempdir`
-    is used to find a base directory in which the :file:`matplotlib`
-    subdirectory is created.
+    :file:`%APPDATA%\matplotlib` on Windows, and :file:`{HOME}/.matplotlib`
+    on other platforms, if they are writable. Otherwise, the Python standard
+    library's `tempfile.gettempdir` is used to find a base directory in which
+    the :file:`matplotlib` subdirectory is created.
 
 Matplotlib was initially written by John D. Hunter (1968-2012) and is now
 developed and maintained by a host of others.
@@ -525,6 +525,13 @@ def _get_xdg_cache_dir():
     return os.environ.get('XDG_CACHE_HOME') or str(Path.home() / ".cache")
 
 
+def _get_win32_config_or_cache_dir():
+    appdata = os.environ.get("APPDATA")
+    if appdata:
+        return Path(appdata) / "matplotlib"
+    return Path.home() / ".matplotlib"
+
+
 def _get_config_or_cache_dir(xdg_base_getter):
     configdir = os.environ.get('MPLCONFIGDIR')
     if configdir:
@@ -538,7 +545,8 @@ def _get_config_or_cache_dir(xdg_base_getter):
             pass
     else:
         try:
-            configdir = Path.home() / ".matplotlib"
+            configdir = (_get_win32_config_or_cache_dir()
+                         if sys.platform == "win32" else Path.home() / ".matplotlib")
         except RuntimeError:  # raised if Path.home() is not available
             pass
 
@@ -586,8 +594,9 @@ def get_configdir():
 
     1. If the MPLCONFIGDIR environment variable is supplied, choose that.
     2. On Linux, follow the XDG specification and look first in
-       ``$XDG_CONFIG_HOME``, if defined, or ``$HOME/.config``.  On other
-       platforms, choose ``$HOME/.matplotlib``.
+       ``$XDG_CONFIG_HOME``, if defined, or ``$HOME/.config``.  On Windows,
+       choose ``%APPDATA%\matplotlib``.  On other platforms, choose
+       ``$HOME/.matplotlib``.
     3. If the chosen directory exists and is writable, use that as the
        configuration directory.
     4. Else, create a temporary directory, and use it as the configuration

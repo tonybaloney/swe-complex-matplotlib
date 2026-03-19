@@ -1101,3 +1101,60 @@ def test_empty_fancyarrow():
     fig, ax = plt.subplots()
     arrow = ax.arrow([], [], [], [])
     assert arrow is not None
+
+
+@check_figures_equal()
+def test_patch_edgegapcolor(fig_test, fig_ref):
+    """Test that edgegapcolor draws striped dashed edges."""
+    ax_test = fig_test.add_subplot()
+    ax_ref = fig_ref.add_subplot()
+
+    # Test: draw a dashed rectangle with edgegapcolor
+    rect_test = Rectangle((0.1, 0.1), 0.8, 0.8, linewidth=5,
+                           edgecolor='blue', linestyle='--',
+                           edgegapcolor='red', facecolor='none')
+    ax_test.add_patch(rect_test)
+
+    # Reference: manually draw two rectangles with inverse dash patterns
+    # to simulate the two-pass drawing.
+    rect_ref_gap = Rectangle((0.1, 0.1), 0.8, 0.8, linewidth=5,
+                              edgecolor='red', facecolor='none',
+                              linestyle=(6, [6, 6]))
+    rect_ref = Rectangle((0.1, 0.1), 0.8, 0.8, linewidth=5,
+                           edgecolor='blue', linestyle='--',
+                           facecolor='none')
+    ax_ref.add_patch(rect_ref_gap)
+    ax_ref.add_patch(rect_ref)
+
+
+def test_patch_edgegapcolor_none():
+    """Test that edgegapcolor=None does not affect drawing."""
+    fig, ax = plt.subplots()
+    rect = Rectangle((0.1, 0.1), 0.8, 0.8, linewidth=3,
+                      edgecolor='blue', linestyle='--',
+                      edgegapcolor=None)
+    ax.add_patch(rect)
+    assert rect.get_edgegapcolor() is None
+    # gapcolor on a solid line should also draw without error
+    rect2 = Rectangle((0.1, 0.1), 0.8, 0.8, linewidth=3,
+                       edgecolor='blue', linestyle='-',
+                       edgegapcolor='red')
+    ax.add_patch(rect2)
+    assert rect2.get_edgegapcolor() == 'red'
+    fig.canvas.draw()
+
+
+def test_patch_edgegapcolor_getset():
+    """Test getter/setter and update_from for edgegapcolor."""
+    rect = Rectangle((0, 0), 1, 1)
+    assert rect.get_edgegapcolor() is None
+    rect.set_edgegapcolor('green')
+    assert rect.get_edgegapcolor() == 'green'
+    rect.set_edgegapcolor(None)
+    assert rect.get_edgegapcolor() is None
+
+    # Test update_from copies edgegapcolor
+    rect1 = Rectangle((0, 0), 1, 1, edgegapcolor='red')
+    rect2 = Rectangle((0, 0), 1, 1)
+    rect2.update_from(rect1)
+    assert rect2.get_edgegapcolor() == 'red'

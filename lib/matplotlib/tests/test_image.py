@@ -134,6 +134,22 @@ def test_imshow_pil(fig_test, fig_ref):
     axs[1].imshow(plt.imread(tiff_path))
 
 
+@check_figures_equal()
+def test_imshow_array_alpha_rgb(fig_test, fig_ref):
+    arr = np.random.random((10, 10))
+    arr_rgb = np.repeat(arr[:, :, np.newaxis], 3, axis=2)
+    alpha = np.ones_like(arr)
+    alpha[:5] = 0.2
+
+    axs = fig_test.subplots(1, 2)
+    axs[0].imshow(arr, alpha=alpha, cmap="gray")
+    axs[1].imshow(arr_rgb, alpha=alpha)
+
+    axs = fig_ref.subplots(1, 2)
+    axs[0].imshow(arr, alpha=alpha, cmap="gray")
+    axs[1].imshow(arr, alpha=alpha, cmap="gray")
+
+
 def test_imread_pil_uint16():
     img = plt.imread(os.path.join(os.path.dirname(__file__),
                      'baseline_images', 'test_image', 'uint16.tif'))

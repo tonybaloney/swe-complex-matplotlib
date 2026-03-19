@@ -45,6 +45,22 @@ def test_importable_with_no_home(tmp_path):
         env={**os.environ, "MPLCONFIGDIR": str(tmp_path)}, check=True)
 
 
+def test_get_win32_config_dir(monkeypatch):
+    monkeypatch.setenv("APPDATA", r"C:\\Users\\tester\\AppData\\Roaming")
+    assert matplotlib._get_win32_config_dir() == r"C:\Users\tester\AppData\Roaming"
+
+
+@patch("sys.platform", "win32")
+def test_get_configdir_on_win32_uses_appdata(monkeypatch, tmp_path):
+    monkeypatch.delenv("MPLCONFIGDIR", raising=False)
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    matplotlib.get_configdir.cache_clear()
+    try:
+        assert matplotlib.get_configdir() == str(tmp_path / "matplotlib")
+    finally:
+        matplotlib.get_configdir.cache_clear()
+
+
 def test_use_doc_standard_backends():
     """
     Test that the standard backends mentioned in the docstring of

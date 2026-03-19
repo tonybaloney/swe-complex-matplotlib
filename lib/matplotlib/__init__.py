@@ -87,7 +87,8 @@ The following environment variables can be used to customize the behavior:
     This is the directory used to store user customizations to
     Matplotlib, as well as some caches to improve performance. If
     :envvar:`MPLCONFIGDIR` is not defined, :file:`{HOME}/.config/matplotlib`
-    and :file:`{HOME}/.cache/matplotlib` are used on Linux, and
+    and :file:`{HOME}/.cache/matplotlib` are used on Linux,
+    :file:`{APPDATA}/matplotlib` on Windows, and
     :file:`{HOME}/.matplotlib` on other platforms, if they are
     writable. Otherwise, the Python standard library's `tempfile.gettempdir`
     is used to find a base directory in which the :file:`matplotlib`
@@ -525,6 +526,13 @@ def _get_xdg_cache_dir():
     return os.environ.get('XDG_CACHE_HOME') or str(Path.home() / ".cache")
 
 
+def _get_win32_config_dir():
+    appdata = os.environ.get("APPDATA")
+    if appdata:
+        return appdata
+    return str(Path.home())
+
+
 def _get_config_or_cache_dir(xdg_base_getter):
     configdir = os.environ.get('MPLCONFIGDIR')
     if configdir:
@@ -534,6 +542,11 @@ def _get_config_or_cache_dir(xdg_base_getter):
         # as _xdg_base_getter can throw.
         try:
             configdir = Path(xdg_base_getter(), "matplotlib")
+        except RuntimeError:  # raised if Path.home() is not available
+            pass
+    elif sys.platform == "win32":
+        try:
+            configdir = Path(_get_win32_config_dir(), "matplotlib")
         except RuntimeError:  # raised if Path.home() is not available
             pass
     else:
@@ -586,8 +599,9 @@ def get_configdir():
 
     1. If the MPLCONFIGDIR environment variable is supplied, choose that.
     2. On Linux, follow the XDG specification and look first in
-       ``$XDG_CONFIG_HOME``, if defined, or ``$HOME/.config``.  On other
-       platforms, choose ``$HOME/.matplotlib``.
+       ``$XDG_CONFIG_HOME``, if defined, or ``$HOME/.config``.  On Windows,
+       choose ``%APPDATA%\matplotlib``.  On other platforms, choose
+       ``$HOME/.matplotlib``.
     3. If the chosen directory exists and is writable, use that as the
        configuration directory.
     4. Else, create a temporary directory, and use it as the configuration

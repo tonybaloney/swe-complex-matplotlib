@@ -513,7 +513,11 @@ class _ImageBase(mcolorizer.ColorizingArtist):
                         A = np.dstack([A, np.ones(A.shape[:2])])
                 elif np.ndim(alpha) > 0:  # Array alpha
                     # user-specified array alpha overrides the existing alpha channel
-                    A = np.dstack([A[..., :3], alpha])
+                    if A.shape[2] == 3:
+                        A = np.concatenate((A, alpha[:, :, None]), axis=2)
+                    else:
+                        A = A.copy()
+                        A[..., 3] = alpha
                 else:  # Scalar alpha
                     if A.shape[2] == 3:  # broadcast scalar alpha
                         A = np.dstack([A, np.full(A.shape[:2], alpha, np.float32)])

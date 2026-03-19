@@ -1873,3 +1873,17 @@ def test_interpolation_stage_rgba_respects_alpha_param(fig_test, fig_ref, intp_s
             (im_rgb, new_array_alpha.reshape((ny, nx, 1))), axis=-1
         ), interpolation_stage=intp_stage
     )
+
+
+@check_figures_equal()
+def test_image_array_alpha_with_rgb_origin(fig_test, fig_ref):
+    np.random.seed(19680801)
+    arr = np.random.random((10, 10))
+    alpha = np.ones_like(arr)
+    alpha[:5] = 0.2
+
+    ax = fig_test.subplots()
+    ax.imshow(np.stack([arr] * 3, axis=-1), alpha=alpha, interpolation='nearest')
+
+    ax = fig_ref.subplots()
+    ax.imshow(arr, alpha=alpha, cmap='gray', interpolation='nearest')

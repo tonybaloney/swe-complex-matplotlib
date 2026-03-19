@@ -645,6 +645,19 @@ def test_svg_font_string(font_str, include_generic):
     assert text_count == len(ax.texts)
 
 
+def test_svg_font_weight_numeric():
+    with mpl.rc_context({'svg.fonttype': 'none'}):
+        fig, ax = plt.subplots()
+        ax.set_title('bold-title', fontweight=600)
+
+        with BytesIO() as fd:
+            fig.savefig(fd, format='svg')
+            buf = fd.getvalue().decode()
+
+    assert '>bold-title</text>' in buf
+    assert 'font-weight: 600' in buf
+
+
 def test_annotationbbox_gid():
     # Test that object gid appears in the AnnotationBbox
     # in output svg.

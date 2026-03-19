@@ -1095,6 +1095,22 @@ def test_nonorm():
     cbar = fig.colorbar(mappable, cax=ax, orientation="horizontal")
 
 
+def test_nonorm_get_ticks():
+    # Regression test: get_ticks should not include an extra tick beyond
+    # the colormap's range, and set_ticks(get_ticks()) should be idempotent.
+    data = [1, 2, 3, 4, 5]
+    fig, ax = plt.subplots()
+    cbar = fig.colorbar(
+        cm.ScalarMappable(norm=NoNorm(),
+                          cmap=plt.get_cmap("viridis", len(data))),
+        ax=ax)
+    np.testing.assert_array_equal(cbar.get_ticks(), [0, 1, 2, 3, 4])
+    # Verify idempotency
+    ticks_before = cbar.get_ticks().copy()
+    cbar.set_ticks(cbar.get_ticks())
+    np.testing.assert_array_equal(cbar.get_ticks(), ticks_before)
+
+
 @image_comparison(['test_boundaries.png'], remove_text=True,
                   style='mpl20')
 def test_boundaries():

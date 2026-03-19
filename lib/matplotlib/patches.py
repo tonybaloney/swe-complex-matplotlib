@@ -89,6 +89,8 @@ class Patch(artist.Artist):
         self._unscaled_dash_pattern = (0, None)  # offset, dash
         self._dash_pattern = (0, None)  # offset, dash (scaled by linewidth)
 
+        self._edgegapcolor = None
+
         self.set_linestyle(linestyle)
         self.set_linewidth(linewidth)
         self.set_antialiased(antialiased)
@@ -336,6 +338,10 @@ class Patch(artist.Artist):
         """Return the edge color."""
         return self._edgecolor
 
+    def get_edgegapcolor(self):
+        """Return the edge gap color."""
+        return self._edgegapcolor
+
     def get_facecolor(self):
         """Return the face color."""
         return self._facecolor
@@ -388,6 +394,29 @@ class Patch(artist.Artist):
         """
         self._original_edgecolor = color
         self._set_edgecolor(color)
+
+    def set_edgegapcolor(self, color):
+        """
+        Set a color to fill the gaps in the dashed edge style.
+
+        .. note::
+
+            Striped edges are created by drawing two interleaved dashed lines.
+            There can be overlaps between those two, which may result in
+            artifacts when using transparency.
+
+            This functionality is experimental and may change.
+
+        Parameters
+        ----------
+        color : :mpltype:`color` or None
+            The color with which to fill the gaps. If None, the gaps are
+            unfilled.
+        """
+        if color is not None:
+            colors._check_color_like(color=color)
+        self._edgegapcolor = color
+        self.stale = True
 
     def _set_facecolor(self, color):
         color = mpl._val_or_rc(color, 'patch.facecolor')
@@ -660,6 +689,25 @@ class Patch(artist.Artist):
         if self.get_path_effects():
             from matplotlib.patheffects import PathEffectRenderer
             renderer = PathEffectRenderer(self.get_path_effects(), renderer)
+
+        # Draw the gap color first if the edge is dashed and gapcolor is set.
+        if (self._dash_pattern[1] is not None
+                and self._edgegapcolor is not None and lw != 0):
+            gc_rgba = colors.to_rgba(self._edgegapcolor, self._alpha)
+            gc.set_foreground(gc_rgba, isRGBA=True)
+
+            offset_gaps, gaps = mlines._get_inverse_dash_pattern(
+                *self._dash_pattern)
+            gc.set_dashes(offset_gaps, gaps)
+
+            for draw_path_args in draw_path_args_list:
+                # Draw with no facecolor so the face is only drawn once.
+                renderer.draw_path(gc, draw_path_args[0], draw_path_args[1],
+                                   None)
+
+            # Restore the original edge color and dash pattern.
+            gc.set_foreground(self._edgecolor, isRGBA=True)
+            gc.set_dashes(*self._dash_pattern)
 
         for draw_path_args in draw_path_args_list:
             renderer.draw_path(gc, *draw_path_args)

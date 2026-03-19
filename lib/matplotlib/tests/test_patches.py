@@ -1101,3 +1101,78 @@ def test_empty_fancyarrow():
     fig, ax = plt.subplots()
     arrow = ax.arrow([], [], [], [])
     assert arrow is not None
+
+
+def test_patch_edgegapcolor_property():
+    """Test that edgegapcolor getter/setter work correctly."""
+    rect = Rectangle((0, 0), 1, 1)
+    assert rect.get_edgegapcolor() is None
+
+    rect.set_edgegapcolor('red')
+    assert rect.get_edgegapcolor() == 'red'
+
+    rect.set_edgegapcolor(None)
+    assert rect.get_edgegapcolor() is None
+
+    # Test via constructor kwargs
+    rect2 = Rectangle((0, 0), 1, 1, edgegapcolor='blue')
+    assert rect2.get_edgegapcolor() == 'blue'
+
+
+def test_patch_edgegapcolor_invalid():
+    """Test that invalid edgegapcolor raises."""
+    rect = Rectangle((0, 0), 1, 1)
+    with pytest.raises(ValueError):
+        rect.set_edgegapcolor('not-a-color')
+
+
+@check_figures_equal(extensions=["png"])
+def test_patch_edgegapcolor_draw(fig_test, fig_ref):
+    """Test that edgegapcolor renders as two interleaved dashed lines."""
+    ax_test = fig_test.add_subplot()
+    ax_ref = fig_ref.add_subplot()
+
+    # On the test axes, draw a rectangle with edgegapcolor.
+    rect_test = Rectangle((0.1, 0.1), 0.8, 0.8,
+                           edgecolor='black', facecolor='none',
+                           linestyle='--', linewidth=3,
+                           edgegapcolor='red')
+    ax_test.add_patch(rect_test)
+
+    # On the ref axes, manually draw the same rectangle twice:
+    # first with the inverse dash pattern in red, then normally in black.
+    from matplotlib.lines import _get_inverse_dash_pattern, _get_dash_pattern
+    from matplotlib.lines import _scale_dashes
+
+    rect_gap = Rectangle((0.1, 0.1), 0.8, 0.8,
+                          edgecolor='red', facecolor='none',
+                          linewidth=3)
+    ax_ref.add_patch(rect_gap)
+    # Manually set the inverse dash pattern on the gap rect.
+    unscaled = _get_dash_pattern('--')
+    scaled = _scale_dashes(*unscaled, 3)
+    offset_gaps, gaps = _get_inverse_dash_pattern(*scaled)
+    rect_gap._dash_pattern = (offset_gaps, gaps)
+
+    rect_normal = Rectangle((0.1, 0.1), 0.8, 0.8,
+                             edgecolor='black', facecolor='none',
+                             linestyle='--', linewidth=3)
+    ax_ref.add_patch(rect_normal)
+
+
+@check_figures_equal(extensions=["png"])
+def test_patch_edgegapcolor_noop_on_solid(fig_test, fig_ref):
+    """Edgegapcolor should have no visible effect when linestyle is solid."""
+    ax_test = fig_test.add_subplot()
+    ax_ref = fig_ref.add_subplot()
+
+    rect_test = Rectangle((0.1, 0.1), 0.8, 0.8,
+                           edgecolor='blue', facecolor='lightblue',
+                           linestyle='-', linewidth=3,
+                           edgegapcolor='red')
+    ax_test.add_patch(rect_test)
+
+    rect_ref = Rectangle((0.1, 0.1), 0.8, 0.8,
+                          edgecolor='blue', facecolor='lightblue',
+                          linestyle='-', linewidth=3)
+    ax_ref.add_patch(rect_ref)

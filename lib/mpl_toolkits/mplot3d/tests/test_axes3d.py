@@ -2055,6 +2055,32 @@ def test_rotate(style):
                                        (new_elev, new_azim, new_roll), atol=1e-6)
 
 
+def test_rotate_with_ctrl_snaps_to_5_degrees():
+    """Test that ctrl+rotate snaps view angles to 5 degree increments."""
+    fig = plt.figure()
+    ax = fig.add_subplot(1, 1, 1, projection='3d')
+    ax.view_init(0, 0, 0)
+    ax.figure.canvas.draw()
+
+    # Press mouse button to start rotation
+    MouseEvent._from_ax_coords(
+        "button_press_event", ax, (0, 0), MouseButton.LEFT)._process()
+
+    # Drag with ctrl held: in azel mode with elev=0, azim=0, roll=0,
+    # dx produces change in azim and dy in elev.
+    # Use a drag that would produce non-multiple-of-5 angles without snapping.
+    MouseEvent._from_ax_coords(
+        "motion_notify_event", ax,
+        (0.12 * ax._pseudo_w, 0.07 * ax._pseudo_h),
+        MouseButton.LEFT, key='control')._process()
+    ax.figure.canvas.draw()
+
+    # Verify all angles are multiples of 5
+    assert ax.elev % 5 == 0, f"elev {ax.elev} not a multiple of 5"
+    assert ax.azim % 5 == 0, f"azim {ax.azim} not a multiple of 5"
+    assert ax.roll % 5 == 0, f"roll {ax.roll} not a multiple of 5"
+
+
 def test_pan():
     """Test mouse panning using the middle mouse button."""
 

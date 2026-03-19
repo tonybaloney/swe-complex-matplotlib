@@ -94,3 +94,28 @@ def test_get_executable_info_timeout(mock_check_output):
 
     with pytest.raises(matplotlib.ExecutableNotFoundError, match='Timed out'):
         matplotlib._get_executable_info.__wrapped__('inkscape')
+
+
+def test_get_configdir_uses_appdata_on_win32(tmp_path):
+    """On Windows, get_configdir should use %APPDATA%."""
+    with patch('matplotlib.sys') as mock_sys, \
+         patch.dict(os.environ, {"APPDATA": str(tmp_path)},
+                    clear=False):
+        mock_sys.platform = 'win32'
+        # Remove MPLCONFIGDIR so the default logic is used.
+        os.environ.pop("MPLCONFIGDIR", None)
+        result = matplotlib._get_config_or_cache_dir(
+            matplotlib._get_win32_config_dir)
+        assert result == str((tmp_path / "matplotlib").resolve())
+
+
+def test_get_cachedir_uses_localappdata_on_win32(tmp_path):
+    """On Windows, get_cachedir should use %LOCALAPPDATA%."""
+    with patch('matplotlib.sys') as mock_sys, \
+         patch.dict(os.environ, {"LOCALAPPDATA": str(tmp_path)},
+                    clear=False):
+        mock_sys.platform = 'win32'
+        os.environ.pop("MPLCONFIGDIR", None)
+        result = matplotlib._get_config_or_cache_dir(
+            matplotlib._get_win32_cache_dir)
+        assert result == str((tmp_path / "matplotlib").resolve())

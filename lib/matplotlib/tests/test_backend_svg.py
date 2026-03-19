@@ -237,6 +237,17 @@ def test_svgnone_with_data_coordinates():
     assert expected in buf and "condensed" in buf
 
 
+def test_svgnone_fontweight_int():
+    """Test that integer font weights work with svg.fonttype='none'."""
+    plt.rcParams['svg.fonttype'] = 'none'
+    fig, ax = plt.subplots()
+    ax.set_title('bold-title', fontweight=600)
+    fd = BytesIO()
+    fig.savefig(fd, format='svg')
+    buf = fd.getvalue().decode()
+    assert 'font-weight: 600' in buf
+
+
 def test_gid():
     """Test that object gid appears in output svg."""
     from matplotlib.offsetbox import OffsetBox

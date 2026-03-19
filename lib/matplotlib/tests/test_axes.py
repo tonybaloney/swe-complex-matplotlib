@@ -6146,6 +6146,22 @@ def test_reset_grid():
         assert ax.xaxis.majorTicks[0].gridline.get_visible()
 
 
+def test_grid_color_alpha():
+    """alpha in RGBA color passed to grid() should be respected."""
+    fig, ax = plt.subplots()
+    ax.grid(color=(0.8, 0.8, 0.8, 0.5))
+    fig.canvas.draw()
+    gridline = ax.xaxis.majorTicks[0].gridline
+    assert gridline.get_alpha() is None
+    assert gridline.get_color() == (0.8, 0.8, 0.8, 0.5)
+
+    # explicit alpha kwarg should take precedence over color alpha
+    ax.grid(color=(0.8, 0.8, 0.8, 0.5), alpha=0.3)
+    fig.canvas.draw()
+    gridline = ax.xaxis.majorTicks[0].gridline
+    assert gridline.get_alpha() == 0.3
+
+
 @check_figures_equal()
 def test_reset_ticks(fig_test, fig_ref):
     for fig in [fig_ref, fig_test]:

@@ -1598,6 +1598,12 @@ class Axes3D(Axes):
                 q = dq * q
                 elev, azim, roll = np.rad2deg(q.as_cardan_angles())
 
+            # Discretize angles to nearest 5 degrees when ctrl is pressed
+            if "control" in event.modifiers:
+                elev = 5 * round(elev / 5)
+                azim = 5 * round(azim / 5)
+                roll = 5 * round(roll / 5)
+
             # update view
             vertical_axis = self._axis_names[self._vertical_axis]
             self.view_init(

@@ -2055,6 +2055,48 @@ def test_rotate(style):
                                        (new_elev, new_azim, new_roll), atol=1e-6)
 
 
+def test_rotate_discrete():
+    """Test that ctrl modifier discretizes rotation to 5-degree increments."""
+    fig = plt.figure()
+    ax = fig.add_subplot(1, 1, 1, projection='3d')
+    ax.view_init(0, 0, 0)
+    ax.figure.canvas.draw()
+
+    # drag mouse to change orientation with ctrl pressed
+    MouseEvent._from_ax_coords(
+        "button_press_event", ax, (0, 0), MouseButton.LEFT)._process()
+    MouseEvent._from_ax_coords(
+        "motion_notify_event", ax,
+        (0.25 * 0.5 * ax._pseudo_w, 0.25 * 0.5 * ax._pseudo_h),
+        MouseButton.LEFT, modifiers=frozenset({"control"}))._process()
+    ax.figure.canvas.draw()
+
+    # All angles should be multiples of 5
+    assert ax.elev % 5 == 0
+    assert ax.azim % 5 == 0
+    assert ax.roll % 5 == 0
+
+    # Without ctrl, angles are generally not multiples of 5
+    fig2 = plt.figure()
+    ax2 = fig2.add_subplot(1, 1, 1, projection='3d')
+    ax2.view_init(0, 0, 0)
+    ax2.figure.canvas.draw()
+
+    MouseEvent._from_ax_coords(
+        "button_press_event", ax2, (0, 0), MouseButton.LEFT)._process()
+    MouseEvent._from_ax_coords(
+        "motion_notify_event", ax2,
+        (0.25 * 0.5 * ax2._pseudo_w, 0.25 * 0.5 * ax2._pseudo_h),
+        MouseButton.LEFT)._process()
+    ax2.figure.canvas.draw()
+
+    # Verify the continuous rotation values are snapped by ctrl
+    # The ctrl version should be rounded to nearest 5 degrees
+    assert ax.elev == 5 * round(ax2.elev / 5)
+    assert ax.azim == 5 * round(ax2.azim / 5)
+    assert ax.roll == 5 * round(ax2.roll / 5)
+
+
 def test_pan():
     """Test mouse panning using the middle mouse button."""
 

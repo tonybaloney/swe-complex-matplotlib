@@ -6465,6 +6465,25 @@ def test_relim_visible_only():
     assert ax.get_ylim() == y1
 
 
+def test_relim_collection():
+    fig, ax = plt.subplots()
+    scatter = ax.scatter([], [])
+
+    xs = np.linspace(0, 10, 100)
+    ys = np.sin(xs)
+    scatter.set_offsets(np.column_stack((xs, ys)))
+
+    ax.relim()
+    ax.autoscale_view()
+
+    xlim = ax.get_xlim()
+    ylim = ax.get_ylim()
+    assert xlim[0] <= 0
+    assert xlim[1] >= 10
+    assert ylim[0] <= -1
+    assert ylim[1] >= 1
+
+
 def test_text_labelsize():
     """
     tests for issue #1172

@@ -691,6 +691,16 @@ def test_colorbar_inverted_ticks():
     np.testing.assert_allclose(minorticks, cbar.get_ticks(minor=True))
 
 
+def test_nonorm_get_ticks_match_displayed_ticks():
+    fig, ax = plt.subplots()
+    cmap = plt.get_cmap("viridis", 5)
+    cbar = fig.colorbar(cm.ScalarMappable(norm=NoNorm(), cmap=cmap), ax=ax)
+
+    np.testing.assert_allclose(cbar.get_ticks(), np.arange(cmap.N))
+    cbar.set_ticks(cbar.get_ticks())
+    np.testing.assert_allclose(cbar.get_ticks(), np.arange(cmap.N))
+
+
 def test_mappable_no_alpha():
     fig, ax = plt.subplots()
     sm = cm.ScalarMappable(norm=mcolors.Normalize(), cmap='viridis')

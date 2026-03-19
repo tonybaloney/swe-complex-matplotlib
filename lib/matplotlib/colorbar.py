@@ -841,10 +841,12 @@ class Colorbar:
                 minorlocator = ticker.FixedLocator(b)
         elif isinstance(self.norm, colors.NoNorm):
             if locator is None:
+                b = self._boundaries[self._inside]
                 # put ticks on integers between the boundaries of NoNorm
                 nv = len(self._values)
                 base = 1 + int(nv / 10)
-                locator = ticker.IndexLocator(base=base, offset=.5)
+                locator = ticker.FixedLocator(b[:-1] + 0.5, nbins=10)
+                minorlocator = ticker.FixedLocator(b)
         elif self.boundaries is not None:
             b = self._boundaries[self._inside]
             if locator is None:

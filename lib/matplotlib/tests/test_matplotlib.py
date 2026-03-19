@@ -1,6 +1,7 @@
 import os
 import subprocess
 import sys
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
@@ -94,3 +95,18 @@ def test_get_executable_info_timeout(mock_check_output):
 
     with pytest.raises(matplotlib.ExecutableNotFoundError, match='Timed out'):
         matplotlib._get_executable_info.__wrapped__('inkscape')
+
+
+@pytest.mark.skipif(sys.platform != 'win32', reason='Windows-specific test')
+@pytest.mark.parametrize('func', ['get_configdir', 'get_cachedir'])
+def test_win32_appdata(tmp_path, func):
+    """On Windows, config and cache dirs should use %APPDATA%."""
+    appdata = str(tmp_path)
+    env = {**os.environ, 'APPDATA': appdata}
+    env.pop('MPLCONFIGDIR', None)
+    proc = subprocess_run_for_testing(
+        [sys.executable, "-c",
+         f"import matplotlib; print(matplotlib.{func}())"],
+        env=env, text=True, check=True,
+        stdout=subprocess.PIPE)
+    assert proc.stdout.strip() == str(Path(appdata, "matplotlib"))

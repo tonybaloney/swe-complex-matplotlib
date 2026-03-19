@@ -877,6 +877,58 @@ def test_degenerate_polygon():
     assert np.all(Polygon([point]).get_extents().extents == correct_extents)
 
 
+@check_figures_equal(extensions=["png"])
+def test_patch_gapcolor(fig_test, fig_ref):
+    ax_test = fig_test.add_subplot()
+    ax_ref = fig_ref.add_subplot()
+
+    # Test: a dashed rectangle with gapcolor
+    rect = Rectangle((0.1, 0.1), 0.6, 0.6,
+                      fill=False, edgecolor='blue', gapcolor='red',
+                      linestyle='--', linewidth=3)
+    ax_test.add_patch(rect)
+
+    # Reference: draw the inverse dash pattern in red first, then the
+    # normal dash pattern in blue.
+    from matplotlib.lines import _get_inverse_dash_pattern
+
+    rect_gap = Rectangle((0.1, 0.1), 0.6, 0.6,
+                          fill=False, edgecolor='red',
+                          linestyle='--', linewidth=3)
+    # Compute the inverse dash pattern for the gap.
+    offset_gaps, gaps = _get_inverse_dash_pattern(
+        *rect_gap._dash_pattern)
+    rect_gap._dash_pattern = (offset_gaps, gaps)
+    ax_ref.add_patch(rect_gap)
+
+    rect_main = Rectangle((0.1, 0.1), 0.6, 0.6,
+                           fill=False, edgecolor='blue',
+                           linestyle='--', linewidth=3)
+    ax_ref.add_patch(rect_main)
+
+
+def test_patch_gapcolor_none_when_solid():
+    """gapcolor should have no effect on solid lines."""
+    fig, ax = plt.subplots()
+    rect = Rectangle((0.1, 0.1), 0.6, 0.6,
+                      fill=False, edgecolor='blue', gapcolor='red',
+                      linestyle='-', linewidth=3)
+    ax.add_patch(rect)
+    fig.canvas.draw()
+
+
+def test_patch_gapcolor_getset():
+    """Test get/set for gapcolor property."""
+    rect = Rectangle((0, 0), 1, 1)
+    assert rect.get_gapcolor() is None
+
+    rect.set_gapcolor('red')
+    assert mcolors.same_color(rect.get_gapcolor(), mcolors.to_rgba('red'))
+
+    rect.set_gapcolor(None)
+    assert rect.get_gapcolor() is None
+
+
 @pytest.mark.parametrize('kwarg', ('edgecolor', 'facecolor'))
 def test_color_override_warning(kwarg):
     with pytest.warns(UserWarning,

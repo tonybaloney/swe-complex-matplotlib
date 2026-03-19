@@ -57,6 +57,7 @@ class Patch(artist.Artist):
                  capstyle=None,
                  joinstyle=None,
                  hatchcolor=None,
+                 gapcolor=None,
                  **kwargs):
         """
         The following kwarg properties are supported
@@ -95,6 +96,7 @@ class Patch(artist.Artist):
         self.set_hatch(hatch)
         self.set_capstyle(capstyle)
         self.set_joinstyle(joinstyle)
+        self.set_gapcolor(gapcolor)
 
         if len(kwargs):
             self._internal_update(kwargs)
@@ -448,7 +450,45 @@ class Patch(artist.Artist):
         self._set_facecolor(self._original_facecolor)
         self._set_edgecolor(self._original_edgecolor)
         self._set_hatchcolor(self._original_hatchcolor)
+        self._set_gapcolor(self._original_gapcolor)
         # stale is already True
+
+    def _set_gapcolor(self, gapcolor):
+        if gapcolor is not None:
+            gapcolor = colors.to_rgba(gapcolor, self._alpha)
+        self._gapcolor = gapcolor
+        self.stale = True
+
+    def set_gapcolor(self, gapcolor):
+        """
+        Set a color to fill the gaps in the dashed edge style.
+
+        .. note::
+
+            Striped edges are created by drawing two interleaved dashed lines.
+            There can be overlaps between those two, which may result in
+            artifacts when using transparency.
+
+            This functionality is experimental and may change.
+
+        Parameters
+        ----------
+        gapcolor : :mpltype:`color` or None
+            The color with which to fill the gaps. If None, the gaps are
+            unfilled.
+        """
+        if gapcolor is not None:
+            colors._check_color_like(color=gapcolor)
+        self._original_gapcolor = gapcolor
+        self._set_gapcolor(gapcolor)
+
+    def get_gapcolor(self):
+        """
+        Return the edge gapcolor.
+
+        See also `~.Patch.set_gapcolor`.
+        """
+        return self._gapcolor
 
     def set_linewidth(self, w):
         """
@@ -660,6 +700,19 @@ class Patch(artist.Artist):
         if self.get_path_effects():
             from matplotlib.patheffects import PathEffectRenderer
             renderer = PathEffectRenderer(self.get_path_effects(), renderer)
+
+        # Draw the gap color first (the inverse dash pattern) if needed.
+        if (self._gapcolor is not None
+                and self._dash_pattern[1] is not None and lw):
+            gc.set_foreground(self._gapcolor, isRGBA=True)
+            offset_gaps, gaps = mlines._get_inverse_dash_pattern(
+                *self._dash_pattern)
+            gc.set_dashes(offset_gaps, gaps)
+            for draw_path_args in draw_path_args_list:
+                renderer.draw_path(gc, *draw_path_args)
+            # Restore the original edgecolor and dash pattern.
+            gc.set_foreground(self._edgecolor, isRGBA=True)
+            gc.set_dashes(*self._dash_pattern)
 
         for draw_path_args in draw_path_args_list:
             renderer.draw_path(gc, *draw_path_args)

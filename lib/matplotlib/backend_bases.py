@@ -402,9 +402,23 @@ class RendererBase:
         if Nedgecolors == 0:
             gc0.set_linewidth(0.0)
 
+        # Pre-compute padded clip bounds so that off-screen collection
+        # items can be skipped (PDF/SVG/PS file-size reduction).
+        clip_rect = gc.get_clip_rectangle()
+        if clip_rect is not None:
+            padding = max(linewidths) if Nlinewidths else 0
+            clip_x0, clip_y0, clip_x1, clip_y1 = clip_rect.extents
+            clip = (clip_x0 - padding, clip_y0 - padding,
+                    clip_x1 + padding, clip_y1 + padding)
+        else:
+            clip = None
+
         for pathid, (xo, yo), fc, ec, hc, lw, ls, aa, url in itertools.islice(
                 zip(pathids, toffsets, fcs, ecs, hcs, lws, lss, aas, urls), N):
-            if not (np.isfinite(xo) and np.isfinite(yo)):
+            if (not (np.isfinite(xo) and np.isfinite(yo))
+                    or (clip is not None
+                        and not (clip[0] <= xo <= clip[2]
+                                 and clip[1] <= yo <= clip[3]))):
                 continue
             if Nedgecolors:
                 if Nlinewidths:

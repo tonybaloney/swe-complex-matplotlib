@@ -1538,3 +1538,24 @@ def test_third_party_backend_hatchcolors_arg_fallback(monkeypatch):
     ax.add_collection(coll)
 
     plt.draw()
+
+
+@pytest.mark.parametrize("backend", ["pdf", "svg", "ps"])
+def test_collection_clipping_with_per_point_colors(backend):
+    """Off-axes scatter points with per-point colors should be clipped."""
+    np.random.seed(42)
+    x, y, c = (np.random.random(5000) for _ in range(3))
+
+    fig, ax = plt.subplots()
+    ax.scatter(x, y, c=c)
+
+    buf = io.BytesIO()
+    fig.savefig(buf, format=backend)
+    size_visible = buf.tell()
+
+    # Move axes limits so no points are visible.
+    ax.set_xlim(2, 3)
+    buf = io.BytesIO()
+    fig.savefig(buf, format=backend)
+
+    assert buf.tell() < size_visible / 2

@@ -525,7 +525,23 @@ def _get_xdg_cache_dir():
     return os.environ.get('XDG_CACHE_HOME') or str(Path.home() / ".cache")
 
 
-def _get_config_or_cache_dir(xdg_base_getter):
+def _get_win_config_dir():
+    """
+    Return the Windows configuration directory, using the ``APPDATA``
+    environment variable.
+    """
+    return os.environ.get('APPDATA')
+
+
+def _get_win_cache_dir():
+    """
+    Return the Windows cache directory, using the ``LOCALAPPDATA``
+    environment variable, with a fallback to ``APPDATA``.
+    """
+    return os.environ.get('LOCALAPPDATA') or os.environ.get('APPDATA')
+
+
+def _get_config_or_cache_dir(xdg_base_getter, win_base_getter):
     configdir = os.environ.get('MPLCONFIGDIR')
     if configdir:
         configdir = Path(configdir)
@@ -536,6 +552,15 @@ def _get_config_or_cache_dir(xdg_base_getter):
             configdir = Path(xdg_base_getter(), "matplotlib")
         except RuntimeError:  # raised if Path.home() is not available
             pass
+    elif sys.platform == 'win32':
+        win_base = win_base_getter()
+        if win_base:
+            configdir = Path(win_base, "matplotlib")
+        else:
+            try:
+                configdir = Path.home() / ".matplotlib"
+            except RuntimeError:
+                pass
     else:
         try:
             configdir = Path.home() / ".matplotlib"
@@ -586,14 +611,15 @@ def get_configdir():
 
     1. If the MPLCONFIGDIR environment variable is supplied, choose that.
     2. On Linux, follow the XDG specification and look first in
-       ``$XDG_CONFIG_HOME``, if defined, or ``$HOME/.config``.  On other
-       platforms, choose ``$HOME/.matplotlib``.
+       ``$XDG_CONFIG_HOME``, if defined, or ``$HOME/.config``.  On Windows,
+       choose ``%APPDATA%\\matplotlib``.  On other platforms, choose
+       ``$HOME/.matplotlib``.
     3. If the chosen directory exists and is writable, use that as the
        configuration directory.
     4. Else, create a temporary directory, and use it as the configuration
        directory.
     """
-    return _get_config_or_cache_dir(_get_xdg_config_dir)
+    return _get_config_or_cache_dir(_get_xdg_config_dir, _get_win_config_dir)
 
 
 @_logged_cached('CACHEDIR=%s')
@@ -602,9 +628,10 @@ def get_cachedir():
     Return the string path of the cache directory.
 
     The procedure used to find the directory is the same as for
-    `get_configdir`, except using ``$XDG_CACHE_HOME``/``$HOME/.cache`` instead.
+    `get_configdir`, except using ``$XDG_CACHE_HOME``/``$HOME/.cache`` instead
+    on Linux, and ``%LOCALAPPDATA%`` instead on Windows.
     """
-    return _get_config_or_cache_dir(_get_xdg_cache_dir)
+    return _get_config_or_cache_dir(_get_xdg_cache_dir, _get_win_cache_dir)
 
 
 @_logged_cached('matplotlib data path: %s')
@@ -628,6 +655,9 @@ def matplotlib_fname():
           is defined)
         - or ``$HOME/.config/matplotlib/matplotlibrc`` (if ``$XDG_CONFIG_HOME``
           is not defined)
+    - On Windows,
+      - ``%APPDATA%\\matplotlib\\matplotlibrc`` if ``%APPDATA%`` is defined
+      - or ``$HOME/.matplotlib/matplotlibrc`` otherwise
     - On other platforms,
       - ``$HOME/.matplotlib/matplotlibrc`` if ``$HOME`` is defined
     - Lastly, it looks in ``$MATPLOTLIBDATA/matplotlibrc``, which should always

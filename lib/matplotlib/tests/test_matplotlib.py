@@ -83,6 +83,34 @@ def test_importable_with__OO():
         )
 
 
+def test_configdir_win32(tmp_path):
+    """Test that on Windows, get_configdir uses %APPDATA%."""
+    appdata = str(tmp_path)
+    proc = subprocess_run_for_testing(
+        [sys.executable, "-c",
+         "import matplotlib; print(matplotlib.get_configdir())"],
+        env={**os.environ, "MPLCONFIGDIR": "",
+             "APPDATA": appdata},
+        text=True, capture_output=True, check=True)
+    if sys.platform == 'win32':
+        assert proc.stdout.strip() == str(tmp_path / "matplotlib")
+    # On non-Windows, APPDATA is ignored; just check it doesn't crash.
+
+
+def test_cachedir_win32(tmp_path):
+    """Test that on Windows, get_cachedir uses %LOCALAPPDATA%."""
+    localappdata = str(tmp_path)
+    proc = subprocess_run_for_testing(
+        [sys.executable, "-c",
+         "import matplotlib; print(matplotlib.get_cachedir())"],
+        env={**os.environ, "MPLCONFIGDIR": "",
+             "LOCALAPPDATA": localappdata,
+             "APPDATA": str(tmp_path / "roaming")},
+        text=True, capture_output=True, check=True)
+    if sys.platform == 'win32':
+        assert proc.stdout.strip() == str(tmp_path / "matplotlib")
+
+
 @patch('matplotlib.subprocess.check_output')
 def test_get_executable_info_timeout(mock_check_output):
     """

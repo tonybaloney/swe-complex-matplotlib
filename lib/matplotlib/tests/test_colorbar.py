@@ -1095,6 +1095,21 @@ def test_nonorm():
     cbar = fig.colorbar(mappable, cax=ax, orientation="horizontal")
 
 
+def test_nonorm_get_ticks():
+    """Test that get_ticks() returns correct ticks for NoNorm colorbar."""
+    data = [1, 2, 3, 4, 5]
+    fig, ax = plt.subplots()
+    cmap = mpl.colormaps["viridis"].resampled(len(data))
+    cbar = fig.colorbar(
+        cm.ScalarMappable(norm=NoNorm(), cmap=cmap), ax=ax)
+    # Ticks should match the discrete color indices
+    np.testing.assert_allclose(cbar.get_ticks(), np.arange(len(data)))
+    # set_ticks(get_ticks()) should be a no-op
+    ticks_before = cbar.get_ticks().copy()
+    cbar.set_ticks(cbar.get_ticks())
+    np.testing.assert_allclose(cbar.get_ticks(), ticks_before)
+
+
 @image_comparison(['test_boundaries.png'], remove_text=True,
                   style='mpl20')
 def test_boundaries():

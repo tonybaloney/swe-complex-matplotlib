@@ -38,6 +38,9 @@ from . import proj3d
 from . import axis3d
 
 
+_ROTATION_SNAP_DEGREES = 5
+
+
 @_docstring.interpd
 @_api.define_aliases({
     "xlim": ["xlim3d"], "ylim": ["ylim3d"], "zlim": ["zlim3d"]})
@@ -1597,6 +1600,11 @@ class Axes3D(Axes):
 
                 q = dq * q
                 elev, azim, roll = np.rad2deg(q.as_cardan_angles())
+
+            if event.key == 'control':
+                elev, azim, roll = np.round(
+                    np.array([elev, azim, roll]) / _ROTATION_SNAP_DEGREES
+                ) * _ROTATION_SNAP_DEGREES
 
             # update view
             vertical_axis = self._axis_names[self._vertical_axis]

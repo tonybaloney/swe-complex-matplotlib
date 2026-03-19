@@ -86,6 +86,16 @@ def test_bold_font_output_with_none_fonttype():
     ax.set_title('bold-title', fontweight='bold')
 
 
+def test_integer_font_weight():
+    plt.rcParams['svg.fonttype'] = 'none'
+    fig, ax = plt.subplots()
+    ax.set_title('bold-title', fontweight=700)
+
+    with BytesIO() as fd:
+        fig.savefig(fd, format='svg')
+        assert 'font-weight: 700' in fd.getvalue().decode()
+
+
 @check_figures_equal(tol=20)
 def test_rasterized(fig_test, fig_ref):
     t = np.arange(0, 100) * (2.3)

@@ -877,6 +877,70 @@ def test_degenerate_polygon():
     assert np.all(Polygon([point]).get_extents().extents == correct_extents)
 
 
+@check_figures_equal(extensions=["png"])
+def test_patch_edgegapcolor(fig_test, fig_ref):
+    ax_test = fig_test.add_subplot()
+    ax_ref = fig_ref.add_subplot()
+
+    # Test: use edgegapcolor on a Rectangle with dashed edge.
+    rect = Rectangle((0.1, 0.1), 0.8, 0.3, fill=False,
+                     edgecolor='blue', linestyle='--', linewidth=3,
+                     edgegapcolor='red')
+    ax_test.add_patch(rect)
+
+    # Reference: draw the same rectangle twice — once with inverse dashes
+    # in the gap color, once with normal dashes in the edge color.
+    from matplotlib.lines import _get_inverse_dash_pattern, _scale_dashes
+    from matplotlib.lines import _get_dash_pattern
+
+    dp = _get_dash_pattern('--')
+    scaled_dp = _scale_dashes(*dp, 3)
+
+    inv_offset, inv_dashes = _get_inverse_dash_pattern(*scaled_dp)
+
+    rect_gap = Rectangle((0.1, 0.1), 0.8, 0.3, fill=False,
+                         edgecolor='red', linewidth=3)
+    rect_gap._dash_pattern = (inv_offset, inv_dashes)
+    rect_gap._unscaled_dash_pattern = (inv_offset, inv_dashes)
+    rect_gap._linestyle = '--'
+
+    rect_edge = Rectangle((0.1, 0.1), 0.8, 0.3, fill=False,
+                          edgecolor='blue', linestyle='--', linewidth=3)
+
+    ax_ref.add_patch(rect_gap)
+    ax_ref.add_patch(rect_edge)
+
+
+def test_patch_edgegapcolor_getset():
+    """Test getter/setter, alias, and constructor kwarg for edgegapcolor."""
+    rect = Rectangle((0, 0), 1, 1)
+    assert rect.get_edgegapcolor() is None
+
+    rect.set_edgegapcolor('red')
+    assert mcolors.same_color(rect.get_edgegapcolor(), 'red')
+
+    rect.set_edgegapcolor(None)
+    assert rect.get_edgegapcolor() is None
+
+    # Test alias 'egc'
+    rect.set(egc='blue')
+    assert mcolors.same_color(rect.get_edgegapcolor(), 'blue')
+
+    # Test constructor kwarg
+    rect2 = Rectangle((0, 0), 1, 1, edgegapcolor='green')
+    assert mcolors.same_color(rect2.get_edgegapcolor(), 'green')
+
+
+def test_patch_edgegapcolor_noop_solid():
+    """Test that edgegapcolor has no effect on solid lines (no crash)."""
+    fig, ax = plt.subplots()
+    rect = Rectangle((0.1, 0.1), 0.8, 0.3, fill=False,
+                     edgecolor='blue', linestyle='-', linewidth=3,
+                     edgegapcolor='red')
+    ax.add_patch(rect)
+    fig.canvas.draw()  # Should not raise
+
+
 @pytest.mark.parametrize('kwarg', ('edgecolor', 'facecolor'))
 def test_color_override_warning(kwarg):
     with pytest.warns(UserWarning,

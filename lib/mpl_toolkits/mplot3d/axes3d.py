@@ -52,6 +52,7 @@ class Axes3D(Axes):
         `~.pyplot.subplots`, `~.pyplot.subplot_mosaic` or `.Figure.add_axes`.
     """
     name = '3d'
+    _rotation_snap = 5
 
     _axis_names = ("x", "y", "z")
     Axes._shared_axes["z"] = cbook.Grouper()
@@ -1597,6 +1598,11 @@ class Axes3D(Axes):
 
                 q = dq * q
                 elev, azim, roll = np.rad2deg(q.as_cardan_angles())
+
+            if event.key == 'control':
+                elev = self._rotation_snap * round(elev / self._rotation_snap)
+                azim = self._rotation_snap * round(azim / self._rotation_snap)
+                roll = self._rotation_snap * round(roll / self._rotation_snap)
 
             # update view
             vertical_axis = self._axis_names[self._vertical_axis]

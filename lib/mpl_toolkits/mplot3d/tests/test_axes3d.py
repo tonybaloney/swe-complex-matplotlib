@@ -2055,6 +2055,26 @@ def test_rotate(style):
                                        (new_elev, new_azim, new_roll), atol=1e-6)
 
 
+@pytest.mark.parametrize(
+    "style, expected",
+    [("azel", (20, 25, 5)),
+     ("trackball", (25, 30, 10))])
+def test_ctrl_snap_rotation(style, expected):
+    with mpl.rc_context({'axes3d.mouserotationstyle': style}):
+        fig = plt.figure()
+        ax = fig.add_subplot(1, 1, 1, projection='3d')
+        ax.view_init(33, 44, 6)
+        ax.figure.canvas.draw()
+
+        MouseEvent._from_ax_coords(
+            "button_press_event", ax, (0, 0), MouseButton.LEFT, key='control')._process()
+        MouseEvent._from_ax_coords(
+            "motion_notify_event", ax, (0.25 * ax._pseudo_w, 0.20 * ax._pseudo_h),
+            MouseButton.LEFT, key='control')._process()
+
+        np.testing.assert_allclose((ax.elev, ax.azim, ax.roll), expected)
+
+
 def test_pan():
     """Test mouse panning using the middle mouse button."""
 

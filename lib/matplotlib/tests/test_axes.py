@@ -6465,6 +6465,18 @@ def test_relim_visible_only():
     assert ax.get_ylim() == y1
 
 
+def test_relim_with_set_offsets_pathcollection():
+    fig, ax = plt.subplots()
+    ax.scatter([], [])
+    collection = ax.collections[0]
+    collection.set_offsets(np.array([[0., 1.], [2., 3.]]))
+
+    ax.relim()
+    ax.autoscale_view()
+
+    assert_allclose(ax.dataLim.get_points(), [[0., 1.], [2., 3.]])
+
+
 def test_text_labelsize():
     """
     tests for issue #1172

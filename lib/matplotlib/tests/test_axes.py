@@ -6133,6 +6133,22 @@ def test_grid():
     assert not ax.xaxis.majorTicks[0].gridline.get_visible()
 
 
+def test_grid_color_preserves_alpha():
+    """Alpha in grid color should be respected (not overridden by rcParams)."""
+    fig, ax = plt.subplots()
+    ax.grid(color=(0.8, 0.8, 0.8, 0.5))
+    fig.canvas.draw()
+    gridline = ax.xaxis.majorTicks[0].gridline
+    assert gridline.get_alpha() is None  # explicit alpha cleared
+    assert gridline.get_color() == (0.8, 0.8, 0.8, 0.5)
+
+    # Explicit grid_alpha should still take precedence
+    ax.grid(color=(0.8, 0.8, 0.8, 0.5), alpha=0.2)
+    fig.canvas.draw()
+    gridline = ax.xaxis.majorTicks[0].gridline
+    assert gridline.get_alpha() == 0.2
+
+
 def test_reset_grid():
     fig, ax = plt.subplots()
     ax.tick_params(reset=True, which='major', labelsize=10)

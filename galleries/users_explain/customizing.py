@@ -231,6 +231,8 @@ plt.show()
 #      :file:`$XDG_CONFIG_HOME/matplotlib/matplotlibrc`) if you've customized
 #      your environment.
 #
+#    - On Windows, it looks in :file:`%APPDATA%/matplotlib/matplotlibrc`.
+#
 #    - On other platforms, it looks in :file:`.matplotlib/matplotlibrc`.
 #
 #    See :ref:`locating-matplotlib-config-dir`.

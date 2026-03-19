@@ -87,7 +87,8 @@ The following environment variables can be used to customize the behavior:
     This is the directory used to store user customizations to
     Matplotlib, as well as some caches to improve performance. If
     :envvar:`MPLCONFIGDIR` is not defined, :file:`{HOME}/.config/matplotlib`
-    and :file:`{HOME}/.cache/matplotlib` are used on Linux, and
+    and :file:`{HOME}/.cache/matplotlib` are used on Linux,
+    :file:`{%APPDATA%}/matplotlib` on Windows, and
     :file:`{HOME}/.matplotlib` on other platforms, if they are
     writable. Otherwise, the Python standard library's `tempfile.gettempdir`
     is used to find a base directory in which the :file:`matplotlib`
@@ -512,7 +513,11 @@ def _get_xdg_config_dir():
     directory spec:
 
     https://specifications.freedesktop.org/basedir-spec/basedir-spec-latest.html
+
+    On Windows, return ``%APPDATA%`` instead.
     """
+    if sys.platform == 'win32':
+        return os.environ.get('APPDATA') or str(Path.home() / "AppData" / "Roaming")
     return os.environ.get('XDG_CONFIG_HOME') or str(Path.home() / ".config")
 
 
@@ -521,7 +526,11 @@ def _get_xdg_cache_dir():
     Return the XDG cache directory, according to the XDG base directory spec:
 
     https://specifications.freedesktop.org/basedir-spec/basedir-spec-latest.html
+
+    On Windows, return ``%LOCALAPPDATA%`` instead.
     """
+    if sys.platform == 'win32':
+        return os.environ.get('LOCALAPPDATA') or str(Path.home() / "AppData" / "Local")
     return os.environ.get('XDG_CACHE_HOME') or str(Path.home() / ".cache")
 
 
@@ -529,16 +538,15 @@ def _get_config_or_cache_dir(xdg_base_getter):
     configdir = os.environ.get('MPLCONFIGDIR')
     if configdir:
         configdir = Path(configdir)
-    elif sys.platform.startswith(('linux', 'freebsd')):
-        # Only call _xdg_base_getter here so that MPLCONFIGDIR is tried first,
-        # as _xdg_base_getter can throw.
-        try:
-            configdir = Path(xdg_base_getter(), "matplotlib")
-        except RuntimeError:  # raised if Path.home() is not available
-            pass
     else:
+        # Only call xdg_base_getter here so that MPLCONFIGDIR is tried first,
+        # as xdg_base_getter can throw.
         try:
-            configdir = Path.home() / ".matplotlib"
+            if sys.platform.startswith(('linux', 'freebsd')) \
+                    or sys.platform == 'win32':
+                configdir = Path(xdg_base_getter(), "matplotlib")
+            else:
+                configdir = Path.home() / ".matplotlib"
         except RuntimeError:  # raised if Path.home() is not available
             pass
 
@@ -586,8 +594,8 @@ def get_configdir():
 
     1. If the MPLCONFIGDIR environment variable is supplied, choose that.
     2. On Linux, follow the XDG specification and look first in
-       ``$XDG_CONFIG_HOME``, if defined, or ``$HOME/.config``.  On other
-       platforms, choose ``$HOME/.matplotlib``.
+       ``$XDG_CONFIG_HOME``, if defined, or ``$HOME/.config``.  On Windows,
+       use ``%APPDATA%``.  On other platforms, choose ``$HOME/.matplotlib``.
     3. If the chosen directory exists and is writable, use that as the
        configuration directory.
     4. Else, create a temporary directory, and use it as the configuration
@@ -602,7 +610,8 @@ def get_cachedir():
     Return the string path of the cache directory.
 
     The procedure used to find the directory is the same as for
-    `get_configdir`, except using ``$XDG_CACHE_HOME``/``$HOME/.cache`` instead.
+    `get_configdir`, except using ``$XDG_CACHE_HOME``/``$HOME/.cache`` instead
+    (or ``%LOCALAPPDATA%`` on Windows).
     """
     return _get_config_or_cache_dir(_get_xdg_cache_dir)
 
@@ -628,6 +637,8 @@ def matplotlib_fname():
           is defined)
         - or ``$HOME/.config/matplotlib/matplotlibrc`` (if ``$XDG_CONFIG_HOME``
           is not defined)
+    - On Windows,
+      - ``%APPDATA%/matplotlib/matplotlibrc``
     - On other platforms,
       - ``$HOME/.matplotlib/matplotlibrc`` if ``$HOME`` is defined
     - Lastly, it looks in ``$MATPLOTLIBDATA/matplotlibrc``, which should always

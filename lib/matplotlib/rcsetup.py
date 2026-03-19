@@ -1179,6 +1179,7 @@ _validators = {
     "axes3d.depthshade_minalpha": validate_float,  # min alpha value for depth shading
 
     "axes3d.mouserotationstyle": ["azel", "trackball", "sphere", "arcball"],
+    "axes3d.mouserotationsnap": validate_float,
     "axes3d.trackballsize": validate_float,
     "axes3d.trackballborder": validate_float,
 
@@ -2130,6 +2131,12 @@ _params = [
         validator=["azel", "trackball", "sphere", "arcball"],
         description="{azel, trackball, sphere, arcball} See also "
                     "https://matplotlib.org/stable/api/toolkits/mplot3d/view_angles.html#rotation-with-mouse"),  # noqa
+    _Param(
+        "axes3d.mouserotationsnap",
+        default=5,
+        validator=validate_float,
+        description="angle increment when rotating with ctrl key, in degrees"
+    ),
     _Param(
         "axes3d.trackballsize",
         default=0.667,

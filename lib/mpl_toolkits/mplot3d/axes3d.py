@@ -1598,6 +1598,13 @@ class Axes3D(Axes):
                 q = dq * q
                 elev, azim, roll = np.rad2deg(q.as_cardan_angles())
 
+            # Snap to discrete angles when ctrl is pressed.
+            if 'ctrl' in event.modifiers:
+                snap = mpl.rcParams['axes3d.mouserotationsnap']
+                elev = snap * round(elev / snap)
+                azim = snap * round(azim / snap)
+                roll = snap * round(roll / snap)
+
             # update view
             vertical_axis = self._axis_names[self._vertical_axis]
             self.view_init(

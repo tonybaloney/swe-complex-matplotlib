@@ -2055,6 +2055,38 @@ def test_rotate(style):
                                        (new_elev, new_azim, new_roll), atol=1e-6)
 
 
+@pytest.mark.parametrize('style',
+                         ('azel', 'trackball', 'sphere', 'arcball'))
+def test_rotate_snap(style):
+    """Test that ctrl-drag snaps rotation to discrete angle increments."""
+    if style == 'azel':
+        s = 0.5
+    else:
+        s = mpl.rcParams['axes3d.trackballsize'] / 2
+    s *= 0.5
+    mpl.rcParams['axes3d.trackballborder'] = 0
+    snap = 5
+    with mpl.rc_context({'axes3d.mouserotationstyle': style,
+                         'axes3d.mouserotationsnap': snap}):
+        fig = plt.figure()
+        ax = fig.add_subplot(1, 1, 1, projection='3d')
+        ax.view_init(0, 0, 0)
+        ax.figure.canvas.draw()
+
+        # drag mouse to change orientation with ctrl held
+        MouseEvent._from_ax_coords(
+            "button_press_event", ax, (0, 0), MouseButton.LEFT)._process()
+        MouseEvent._from_ax_coords(
+            "motion_notify_event", ax, (s * ax._pseudo_w, s * ax._pseudo_h),
+            MouseButton.LEFT, modifiers=frozenset(['ctrl']))._process()
+        ax.figure.canvas.draw()
+
+        # All angles should be multiples of the snap angle
+        assert ax.elev % snap == pytest.approx(0, abs=1e-10)
+        assert ax.azim % snap == pytest.approx(0, abs=1e-10)
+        assert ax.roll % snap == pytest.approx(0, abs=1e-10)
+
+
 def test_pan():
     """Test mouse panning using the middle mouse button."""
 

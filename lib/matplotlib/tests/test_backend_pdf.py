@@ -64,6 +64,21 @@ def test_multipage_properfinalize():
     assert len(s) < 40000
 
 
+def test_offpage_scatter_does_not_write_colored_points():
+    rng = np.random.default_rng(19680801)
+    fig, ax = plt.subplots()
+    ax.scatter(rng.random(200), rng.random(200), c=rng.random(200))
+
+    with PdfPages(io.BytesIO()) as pdf:
+        fig.savefig(pdf, format="pdf")
+        assert len(pdf._file.pathCollectionObjectList) == 1
+
+    ax.set(xlim=(2, 3), ylim=(2, 3))
+    with PdfPages(io.BytesIO()) as pdf:
+        fig.savefig(pdf, format="pdf")
+        assert not pdf._file.pathCollectionObjectList
+
+
 def test_multipage_keep_empty(tmp_path):
     # An empty pdf deletes itself afterwards.
     fn = tmp_path / "a.pdf"

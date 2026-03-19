@@ -29,6 +29,7 @@ from ._enums import JoinStyle, CapStyle
     "antialiased": ["aa"],
     "edgecolor": ["ec"],
     "facecolor": ["fc"],
+    "gapcolor": ["gc"],
     "linestyle": ["ls"],
     "linewidth": ["lw"],
 })
@@ -52,6 +53,7 @@ class Patch(artist.Artist):
                  linewidth=None,
                  linestyle=None,
                  antialiased=None,
+                 gapcolor=None,
                  hatch=None,
                  fill=True,
                  capstyle=None,
@@ -88,8 +90,10 @@ class Patch(artist.Artist):
         self._linewidth = 0
         self._unscaled_dash_pattern = (0, None)  # offset, dash
         self._dash_pattern = (0, None)  # offset, dash (scaled by linewidth)
+        self._gapcolor = None
 
         self.set_linestyle(linestyle)
+        self.set_gapcolor(gapcolor)
         self.set_linewidth(linewidth)
         self.set_antialiased(antialiased)
         self.set_hatch(hatch)
@@ -287,8 +291,10 @@ class Patch(artist.Artist):
         # getters/setters, so we just copy them directly.
         self._edgecolor = other._edgecolor
         self._facecolor = other._facecolor
+        self._gapcolor = other._gapcolor
         self._original_edgecolor = other._original_edgecolor
         self._original_facecolor = other._original_facecolor
+        self._original_gapcolor = other._original_gapcolor
         self._fill = other._fill
         self._hatch = other._hatch
         self._hatch_color = other._hatch_color
@@ -340,6 +346,10 @@ class Patch(artist.Artist):
         """Return the face color."""
         return self._facecolor
 
+    def get_gapcolor(self):
+        """Return the gap color."""
+        return self._gapcolor
+
     def get_hatchcolor(self):
         """Return the hatch color."""
         if self._hatch_color == 'edge':
@@ -367,6 +377,10 @@ class Patch(artist.Artist):
         self._antialiased = mpl._val_or_rc(aa, 'patch.antialiased')
         self.stale = True
 
+    def _set_gapcolor(self, color):
+        self._gapcolor = colors.to_rgba(color, self._alpha) if color is not None else None
+        self.stale = True
+
     def _set_edgecolor(self, color):
         if color is None:
             if (mpl.rcParams['patch.force_edgecolor'] or
@@ -388,6 +402,17 @@ class Patch(artist.Artist):
         """
         self._original_edgecolor = color
         self._set_edgecolor(color)
+
+    def set_gapcolor(self, color):
+        """
+        Set the patch gap color.
+
+        Parameters
+        ----------
+        color : :mpltype:`color` or None
+        """
+        self._original_gapcolor = color
+        self._set_gapcolor(color)
 
     def _set_facecolor(self, color):
         color = mpl._val_or_rc(color, 'patch.facecolor')
@@ -447,6 +472,7 @@ class Patch(artist.Artist):
         super().set_alpha(alpha)
         self._set_facecolor(self._original_facecolor)
         self._set_edgecolor(self._original_edgecolor)
+        self._set_gapcolor(self._original_gapcolor)
         self._set_hatchcolor(self._original_hatchcolor)
         # stale is already True
 
@@ -524,6 +550,7 @@ class Patch(artist.Artist):
         self._fill = bool(b)
         self._set_facecolor(self._original_facecolor)
         self._set_edgecolor(self._original_edgecolor)
+        self._set_gapcolor(self._original_gapcolor)
         self._set_hatchcolor(self._original_hatchcolor)
         self.stale = True
 
@@ -648,6 +675,16 @@ class Patch(artist.Artist):
         gc.set_snap(self.get_snap())
 
         gc.set_alpha(self._alpha)
+
+        if self._gapcolor is not None and self._dash_pattern[1] is not None:
+            dash_offset, dash_list = self._dash_pattern
+            gc0 = renderer.new_gc()
+            gc0.copy_properties(gc)
+            gc0.set_foreground(self._gapcolor, isRGBA=True)
+            gc0.set_dashes(dash_offset + dash_list[-1], dash_list[-1:] + dash_list[:-1])
+            for draw_path_args in draw_path_args_list:
+                renderer.draw_path(gc0, *draw_path_args)
+            gc0.restore()
 
         if self._hatch:
             gc.set_hatch(self._hatch)

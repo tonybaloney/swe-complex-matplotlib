@@ -1070,6 +1070,15 @@ def test_patch_hatchcolor_fallback_logic():
     assert mcolors.same_color(rect.get_hatchcolor(), mpl.rcParams['patch.edgecolor'])
 
 
+def test_patch_gapcolor_properties():
+    rect = Rectangle((0, 0), 1, 1, gapcolor='tab:orange', alpha=0.3)
+    assert rect.get_gapcolor() == mcolors.to_rgba('tab:orange', 0.3)
+    rect.set_alpha(0.7)
+    assert rect.get_gapcolor() == mcolors.to_rgba('tab:orange', 0.7)
+    rect.set_gapcolor(None)
+    assert rect.get_gapcolor() is None
+
+
 def test_facecolor_none_force_edgecolor_false():
     rcParams['patch.force_edgecolor'] = False   # default value
     rect = Rectangle((0, 0), 1, 1, facecolor="none")

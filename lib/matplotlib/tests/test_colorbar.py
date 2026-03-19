@@ -670,6 +670,19 @@ def test_colorbar_get_ticks_2():
     np.testing.assert_allclose(cb.get_ticks(), [0., 0.2, 0.4, 0.6, 0.8, 1.0])
 
 
+def test_colorbar_get_ticks_nonorm_discrete_cmap():
+    fig, ax = plt.subplots()
+    cbar = fig.colorbar(
+        cm.ScalarMappable(norm=NoNorm(), cmap=plt.get_cmap("viridis", 5)),
+        ax=ax,
+    )
+
+    ticks = cbar.get_ticks()
+    np.testing.assert_allclose(ticks, np.arange(5))
+    cbar.set_ticks(ticks)
+    np.testing.assert_allclose(cbar.get_ticks(), ticks)
+
+
 def test_colorbar_inverted_ticks():
     fig, axs = plt.subplots(2)
     ax = axs[0]

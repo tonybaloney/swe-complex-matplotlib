@@ -57,6 +57,7 @@ class Patch(artist.Artist):
                  capstyle=None,
                  joinstyle=None,
                  hatchcolor=None,
+                 gapcolor=None,
                  **kwargs):
         """
         The following kwarg properties are supported
@@ -74,6 +75,8 @@ class Patch(artist.Artist):
 
         self._hatch_linewidth = mpl.rcParams['hatch.linewidth']
         self._fill = bool(fill)  # needed for set_facecolor call
+        self._gapcolor = None
+        self._original_gapcolor = None
         if color is not None:
             if edgecolor is not None or facecolor is not None:
                 _api.warn_external(
@@ -84,6 +87,7 @@ class Patch(artist.Artist):
             self.set_edgecolor(edgecolor)
             self.set_hatchcolor(hatchcolor)
             self.set_facecolor(facecolor)
+        self.set_gapcolor(gapcolor)
 
         self._linewidth = 0
         self._unscaled_dash_pattern = (0, None)  # offset, dash
@@ -289,7 +293,9 @@ class Patch(artist.Artist):
         self._facecolor = other._facecolor
         self._original_edgecolor = other._original_edgecolor
         self._original_facecolor = other._original_facecolor
+        self.set_gapcolor(other._gapcolor)
         self._fill = other._fill
+        self._original_gapcolor = other._original_gapcolor
         self._hatch = other._hatch
         self._hatch_color = other._hatch_color
         self._original_hatchcolor = other._original_hatchcolor
@@ -339,6 +345,10 @@ class Patch(artist.Artist):
     def get_facecolor(self):
         """Return the face color."""
         return self._facecolor
+
+    def get_gapcolor(self):
+        """Return the gap color."""
+        return self._gapcolor
 
     def get_hatchcolor(self):
         """Return the hatch color."""
@@ -406,6 +416,20 @@ class Patch(artist.Artist):
         self._original_facecolor = color
         self._set_facecolor(color)
 
+    def set_gapcolor(self, color):
+        """
+        Set the patch gap color.
+
+        Parameters
+        ----------
+        color : :mpltype:`color` or None
+        """
+        self._original_gapcolor = color
+        if color is not None:
+            mlines._check_color_like(color=color)
+        self._gapcolor = color
+        self.stale = True
+
     def set_color(self, c):
         """
         Set both the edgecolor and the facecolor.
@@ -448,6 +472,7 @@ class Patch(artist.Artist):
         self._set_facecolor(self._original_facecolor)
         self._set_edgecolor(self._original_edgecolor)
         self._set_hatchcolor(self._original_hatchcolor)
+        self.set_gapcolor(self._original_gapcolor)
         # stale is already True
 
     def set_linewidth(self, w):
@@ -635,9 +660,19 @@ class Patch(artist.Artist):
         gc.set_foreground(self._edgecolor, isRGBA=True)
 
         lw = self._linewidth
+        dashed = self._dash_pattern[1] is not None
         if self._edgecolor[3] == 0 or self._linestyle == 'None':
             lw = 0
         gc.set_linewidth(lw)
+        if lw and dashed and self._gapcolor is not None:
+            offset_gaps, gaps = mlines._get_inverse_dash_pattern(
+                *self._dash_pattern)
+            gc.set_foreground(colors.to_rgba(self._gapcolor, self._alpha),
+                              isRGBA=True)
+            gc.set_dashes(offset_gaps, gaps)
+            for draw_path_args in draw_path_args_list:
+                renderer.draw_path(gc, *draw_path_args)
+            gc.set_foreground(self._edgecolor, isRGBA=True)
         gc.set_dashes(*self._dash_pattern)
         gc.set_capstyle(self._capstyle)
         gc.set_joinstyle(self._joinstyle)

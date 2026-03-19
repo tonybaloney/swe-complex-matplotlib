@@ -912,6 +912,32 @@ def test_default_capstyle():
     assert patch.get_capstyle() == 'butt'
 
 
+def test_set_get_gapcolor():
+    patch = Patch()
+    assert patch.get_gapcolor() is None
+    patch.set_gapcolor('tab:blue')
+    assert mcolors.same_color(patch.get_gapcolor(), 'tab:blue')
+
+
+@check_figures_equal(extensions=['png', 'pdf', 'svg', 'eps'])
+def test_striped_patches(fig_test, fig_ref):
+    ax_test = fig_test.add_subplot()
+    ax_ref = fig_ref.add_subplot()
+
+    for ax in [ax_test, ax_ref]:
+        ax.set(xlim=(0, 1), ylim=(0, 1), aspect='equal')
+
+    kwargs = dict(facecolor='none', edgecolor='black', gapcolor='white',
+                  linewidth=8, linestyle='--')
+    ax_test.add_patch(Rectangle((0.2, 0.2), 0.6, 0.6, **kwargs))
+    ax_ref.add_patch(Rectangle((0.2, 0.2), 0.6, 0.6,
+                               facecolor='none', edgecolor='white',
+                               linewidth=8, linestyle=(4, (8, 8))))
+    ax_ref.add_patch(Rectangle((0.2, 0.2), 0.6, 0.6,
+                               facecolor='none', edgecolor='black',
+                               linewidth=8, linestyle='--'))
+
+
 def test_default_joinstyle():
     patch = Patch()
     assert patch.get_joinstyle() == 'miter'

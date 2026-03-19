@@ -7486,6 +7486,20 @@ def test_remove_shared_axes_relim():
     assert_array_equal(ax_lst[0][1].get_xlim(), orig_xlim)
 
 
+def test_relim_scatter_after_set_offsets():
+    fig, ax = plt.subplots()
+    collection = ax.scatter([], [])
+    ax.set(xlim=(0, 1), ylim=(0, 1))
+
+    collection.set_offsets(np.array([[1, 2], [3, 4]]))
+    ax.relim()
+    ax.autoscale_view()
+
+    assert ax.dataLim.bounds == (1, 2, 2, 2)
+    assert ax.get_xlim() == (1, 3)
+    assert ax.get_ylim() == (2, 4)
+
+
 def test_shared_axes_autoscale():
     l = np.arange(-80, 90, 40)
     t = np.random.random_sample((l.size, l.size))
